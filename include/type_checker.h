@@ -16,11 +16,6 @@ enum class Conversion {
 };
 
 class TypeChecker {
-    // --- Helpers
-    const BuiltinType  *to_builtin(const Type *t);
-    const ArrayType    *to_array(const Type *t);
-    const AutoType     *to_auto(const Type *t);
-
     int numeric_rank(const BuiltinType *t);
 
     // --- Type resolution
@@ -79,6 +74,11 @@ public:
 
     // --- String conversion (for error messages)
     std::string to_string(const Type *t);
+
+    // --- Helpers
+    const BuiltinType  *to_builtin(const Type *t);
+    const ArrayType    *to_array(const Type *t);
+    const AutoType     *to_auto(const Type *t);
 
     // --- Error messages
     std::string type_mismatch(const Type *left, const Type *right, const Token& op);
