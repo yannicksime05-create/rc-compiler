@@ -182,6 +182,7 @@ Expr *Parser::parse_primary() {
             get();
             Expr *e = parseExpression();
             expect(TT::RPAREN, "expected closing ')' after expression");
+            e->parenthesized = true;
             return e;
         }
         default:

@@ -21,6 +21,9 @@ inline void set_start_and_end(ASTNode *n, size_t s, size_t e) {
 struct Expr : ASTNode {
     Type *resolved_type = nullptr;
 
+    // true when the expression was written between parentheses: the generator needs it to keep the grouping.
+    bool parenthesized = false;
+
     Expr(ASTNodeType t) { node_type = t; }
 
     virtual ~Expr() {
