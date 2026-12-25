@@ -2,16 +2,12 @@
 
 void CppGenerator::visit(Program& p) {
     // Prototypes first, so that functions can be called before their definition.
-    bool is_defined_after_main = false;
     for(Decl *d : p.declarations) {
         if(d && d->node_type == ASTNodeType::FUNC_DECL_NODE) {
             const std::string& fn_name = static_cast<FunctionDecl*>(d)->prototype->function_name.value;
             // The main function doesn't need a prototype
-            if(fn_name == "main") {
-                is_defined_after_main = true;
-                continue;
-            }
-            if(is_defined_after_main) {
+            if(fn_name == "main") continue;
+            else {
                 translate_function_prototype(static_cast<FunctionDecl*>(d)->prototype, true);
                 out << ";\n";
             }
@@ -36,10 +32,19 @@ void CppGenerator::visit(BoolExpr& e) {
 }
 
 void CppGenerator::visit(IntNumberExpr& e) {
+    const std::string& raw = e.raw_value.value;
     const std::string& suffix = e.suffix;
-    size_t n = e.raw_value.value.size() - suffix.size();
 
-    std::string s = e.raw_value.value.substr(0, n);
+    bool is_octal = false;
+    size_t start = 0, n = raw.size() - suffix.size();
+    if( raw.size() >= 2 && raw[0] == '0' && std::tolower(raw[1]) == 'o' ) {
+        start = 2;
+        is_octal = true;
+        n -= 2;
+    }
+
+    std::string s = raw.substr(start, n);
+    if(is_octal) s = "0" + s;
     out << s;
 
     // c++ doesn't know these suffixes
@@ -57,16 +62,16 @@ void CppGenerator::visit(CharExpr& e) {
 }
 
 void CppGenerator::visit(StringExpr& e) {
-    out << "\"" << e.value << "\"";
+    out << "std::string(\"" << e.value << "\")";
 }
 
 void CppGenerator::visit(ArrayLiteralExpr& e) {
-    out << "{";
+    out << "{{ ";
     for(size_t i = 0; i < e.elements.size(); ++i) {
         e.elements[i]->accept(*this);
         if(i + 1 < e.elements.size()) out << ", ";
     }
-    out << "}";
+    out << " }}";
 }
 
 void CppGenerator::visit(IdentifierExpr& e) {
@@ -74,12 +79,18 @@ void CppGenerator::visit(IdentifierExpr& e) {
 }
 
 void CppGenerator::visit(BinaryExpr& e) {
+    if(e.parenthesized) out << "(";
+
     e.left->accept(*this);
     out << " " << e.op.value << " ";
     e.right->accept(*this);
+
+    if(e.parenthesized) out << ")";
 }
 
 void CppGenerator::visit(UnaryExpr& e) {
+    if(e.parenthesized) out << "(";
+
     if(e.is_prefix) {
         out << e.op.value;
         e.expr->accept(*this);
@@ -88,22 +99,30 @@ void CppGenerator::visit(UnaryExpr& e) {
         e.expr->accept(*this);
         out << e.op.value;
     }
+
+    if(e.parenthesized) out << ")";
 }
 
 void CppGenerator::visit(AssignmentExpr& e) {
+    if(e.parenthesized) out << "(";
+
     e.target->accept(*this);
     out << " " << e.op.value << " ";
     e.value->accept(*this);
+
+    if(e.parenthesized) out << ")";
 }
 
 void CppGenerator::visit(ConditionalExpr& e) {
-    out << "(";
+    if(e.parenthesized) out << "(";
+
     e.condition->accept(*this);
     out << " ? ";
     e.if_true->accept(*this);
     out << " : ";
     e.if_false->accept(*this);
-    out << ")";
+
+    if(e.parenthesized) out << ")";
 }
 
 void CppGenerator::visit(CallExpr& e) {
@@ -157,10 +176,13 @@ void CppGenerator::visit(VariableDecl& d) {
             out << " = ";
             vd->initializer->accept(*this);
         }
+        else {
+            if(!is_rangefor) out << "{}";
+        }
 
         if(i + 1 < d.declarations.size()) out << ", ";
     }
-    out << ";";
+    if(!is_rangefor) out << ";";
     if(need_newline) out << "\n";
 }
 
@@ -274,7 +296,18 @@ void CppGenerator::visit(ForStmt& s) {
     s.body->accept(*this);
 }
 
-void CppGenerator::visit(RangeForStmt& s) {}
+void CppGenerator::visit(RangeForStmt& s) {
+    out << "for(";
+    need_newline = false;
+    is_rangefor = true;
+    s.item->accept(*this);
+    need_newline = true;
+    is_rangefor = false;
+    out << " : ";
+    s.range_initializer->accept(*this);
+    out << ") ";
+    s.body->accept(*this);
+}
 
 void CppGenerator::visit(ReturnStmt& s) {
     out << "return";
@@ -290,11 +323,21 @@ void CppGenerator::visit(PrintStmt& s) {
         return;
     }
 
+    // byte and ubyte values are converted to int so that they print as numbers instead of characters
+    auto cast_to_int = [this](Expr *e) {
+        if(!e) return;
+
+        bool cast = print_as_char(e);
+        if(cast) out << "static_cast<int>(";
+        e->accept(*this);
+        if(cast) out << ")";
+    };
+
     out << "std::cout";
     if(!s.has_fmt) {
         for(Expr *e : s.expressions) {
             out << " << ";
-            if(e) e->accept(*this);
+            cast_to_int(e);
         }
 
         out << ";\n";
@@ -308,7 +351,7 @@ void CppGenerator::visit(PrintStmt& s) {
 
     while(nb_placeholders) {
         out << " << \"" << fmt.substr(start, end - start) << "\" << ";
-        if(s.expressions[i]) s.expressions[i]->accept(*this);
+        if(s.expressions[i]) cast_to_int(s.expressions[i]);
 
         start = end + 2;
         end = fmt.find("{}", start);

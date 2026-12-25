@@ -4,14 +4,15 @@
 #include <string>
 #include <sstream>
 #include "ast.h"
+#include "flags.h"
 
 using TT = TokenType;
-
 
 class CppGenerator : public Visitor {
     std::ostringstream out;
     int indent_level = 0;
     static const int TAB = 4;
+    const TranslationFlags& flags;
 
     //We need this when a string is being passed as a parameter to a function, so that we translate it to std::string& instead of std::string.
     bool is_function_parameter = false;
@@ -19,8 +20,19 @@ class CppGenerator : public Visitor {
     //This currently serves to prevent 'for(int i = 0; ...)' from being translated to 'for(int i = 0;\n ...)'.
     bool need_newline = true;
 
+    bool is_rangefor = false;
+
     void indent() {
         for(int i = 0; i < indent_level; ++i) out << " ";
+    }
+
+    bool print_as_char(const Expr *e) {
+        const Type *t = e ? e->resolved_type : nullptr;
+        if(t && t->kind == TypeKind::AUTO) t = static_cast<const AutoType*>(t)->resolved;
+        if(!t || t->kind != TypeKind::BUILTIN) return false;
+
+        BuiltinType::Types b = static_cast<const BuiltinType*>(t)->builtin;
+        return b == BuiltinType::Types::INT8 || b == BuiltinType::Types::UINT8;
     }
 
     std::string map_type(const TypeSpecifier& t) {
@@ -96,9 +108,17 @@ class CppGenerator : public Visitor {
     }
 
 public:
+    CppGenerator(const TranslationFlags& f) : flags(f) {}
+
     std::string generate(Program& p) {
-        out.str("");
-        out << "#include <iostream>\n#include <cstdint>\n#include <array>\n//#include <any>\n#include \"include/string_overloads.h\"\n\n";
+//        out.str("");
+        out << "#include <iostream>\n";
+
+        if(flags.need_cstdint)          out << "#include <cstdint>\n";
+        if(flags.need_array)            out << "#include <array>\n";
+        if(flags.need_string_overloads) out << "#include \"include/string_overloads.h\"\n";
+
+        out << "\n";
         visit(p);
         return out.str();
     }
