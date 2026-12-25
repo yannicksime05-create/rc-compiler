@@ -14,6 +14,11 @@ inline std::string& operator+=(std::string& s, double n) {
     return s;
 }
 
+inline std::string& operator+=(std::string& s, int n) {
+    s = s + n;
+    return s;
+}
+
 //The trim method
 inline std::string operator-(const std::string& s, const std::string& trim) {
     if(s.empty()) return "";
