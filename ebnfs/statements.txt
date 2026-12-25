@@ -11,8 +11,6 @@ statement 					::= compound-statement
 								| continue-statement
 								| return-statement
 								| print-statement
-								| labeled-statement
-								
 								| empty-statement
 
 compound-statement 			::= "{" statement* "}"
@@ -54,66 +52,3 @@ print-statement    			::= "print" "(" (expression ("," expression)*)? ")" ";"
 
 empty-statement 			::= ";"
 
-
-switch() {
-	case 1:
-	case 2:
-	case 3: {
-
-	}
-
-	case 4, 5, 6: {
-
-	}
-
-	case 7:
-	case 8, 9: {
-	
-	}
-}
-
-class Foo {
-	+:
-		Foo() {}
-	
-	-:
-		int x;
-	
-	#:
-}
-
-class Foo {
-	public:
-		Foo() {}
-
-	private:
-		int x;
-
-	protected:
-}
-
-
-for(int i : ]1..100[] )
-
-for(int i : ]1..100[)
-
-for(int i : [))
-
-	1..100
-	>1..100
-	>1..100<
-
-for(int i : <1..100)		for(int i = 1; i < 100; i++)
-for(int i : <1..100>)		for(int i = 1; i <= 100; i++)
-
-
-for(int i = 1; i < 100; i++)
-
-for(int i : [1..99])
-
-for(int i : [1...99])
-
-for(char c : ['a'...'z'])
-
-args..
-args...

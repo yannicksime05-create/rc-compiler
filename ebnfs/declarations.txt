@@ -1,17 +1,6 @@
  	 ├── VariableDeclaration 																		//ok
 	 ├── FunctionDeclaration
 	 ├── ParameterDeclaration
-	 ├── ClassDeclaration
-	 ├── StructDeclaration
-	 ├── EnumDeclaration
-	 ├── NamespaceDeclaration
-	 ├── TypedefDeclaration / UsingDeclaration
-	 ├── TemplateDeclaration
-	 ├── ConceptDeclaration
-	 ├── ImportDeclaration
-	 ├── ExportDeclaration
-	 ├── FriendDeclaration
-	 └── StaticAssertDeclaration
 
 declaration 			::= variable-declaration
 							| function-declaration
