@@ -1,5 +1,6 @@
 #include <fstream>
 #include <sstream>
+#include "include/flags.h"
 #include "include/diagnostic.h"
 #include "include/lexer.h"
 #include "include/parser.h"
@@ -26,6 +27,8 @@ int main(int argc, char *argv[]) {
     std::string source = read_file(filename);
     DiagnosticEngine engine(filename, source);
 
+    TranslationFlags f;
+
     Lexer lexer(source, engine);
     std::vector<Token>& tokens = lexer.lex();
 //        std::cout << "tokens size = " << tokens.size() << "." << std::endl;
@@ -34,15 +37,15 @@ int main(int argc, char *argv[]) {
             Parser parser(tokens, engine);
             Program p = *parser.parse();
 
-    //        Printer printer;
-    //        printer.print(p);
+//            Printer printer;
+//            printer.print(p);
 
-            SemanticAnalyser analyser(p, engine);
+            SemanticAnalyser analyser(p, engine, f);
             analyser.analyze();
 
             if(engine.has_errors()) break;
 
-            CppGenerator gen;
+            CppGenerator gen(f);
             std::ofstream output("out.cpp");
             output << gen.generate(p);
             output.close();
