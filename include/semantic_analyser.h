@@ -5,6 +5,7 @@
 #include "ast.h"
 #include "diagnostic.h"
 #include "type_checker.h"
+#include "flags.h"
 //#include "symbol.h"           //symbol.h already comes in with scope.h and ast.h
 
 /**
@@ -23,6 +24,7 @@ class SemanticAnalyser : public Visitor {
     TypeChecker checker;
     Program& program;
     DiagnosticEngine& diagnostic;
+    TranslationFlags& tflags;
 
     /** What the function being analysed needs to know about its return statements. */
     bool is_function_scope = false;
@@ -69,9 +71,16 @@ class SemanticAnalyser : public Visitor {
     */
     void declare_function(FunctionDecl&);
 
+    /**
+    *   Records the headers the generated C++ needs for a type written in the source (a variable, a parameter
+    *   or a return type): <cstdint> for the fixed-width integers (byte, ubyte, ushort, uint, ulong), <array> for arrays
+    *   and string_overloads.h for strings.
+    */
+    void set_translationflags(const Type *t);
+
 
 public:
-    SemanticAnalyser(Program& p, DiagnosticEngine& d) : program(p), diagnostic(d) {}
+    SemanticAnalyser(Program& p, DiagnosticEngine& d, TranslationFlags& f) : program(p), diagnostic(d), tflags(f) {}
 
     /** Default destructor */
     ~SemanticAnalyser() = default;

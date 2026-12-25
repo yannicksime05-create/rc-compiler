@@ -24,7 +24,7 @@ bool SemanticAnalyser::unaryexpr_tiny_constant_folder(Expr *e, long long& v) {
 }
 
 bool SemanticAnalyser::literal_fits(Expr *value, const Type *in) {
-    const BuiltinType *target = static_cast<const BuiltinType*>(in);
+    const BuiltinType *target = checker.to_builtin(in);
     if(!target || !checker.is_numeric(target)) return false;
 
     long long v;
@@ -78,6 +78,37 @@ void SemanticAnalyser::analyze_expression(Expr *e) {
         diagnostic.error(ex);
 
         if(!e->resolved_type) e->resolved_type = new UnknownType(ex.what());
+    }
+}
+
+void SemanticAnalyser::set_translationflags(const Type *t) {
+    if(!t) return;
+
+    if(t->kind == TK::ARRAY) {
+        tflags.need_array = true;
+        return;
+    }
+
+    if(t->kind == TK::AUTO) {
+        set_translationflags( checker.to_auto(t)->resolved );
+        return;
+    }
+
+    if(t->kind == TK::BUILTIN) {
+        const BuiltinType *b = checker.to_builtin(t);
+        switch(b->builtin) {
+            case BT::INT8:
+            case BT::UINT8:
+            case BT::UINT16:
+            case BT::UINT32:
+            case BT::UINT64:
+                tflags.need_cstdint = true;
+                break;
+            case BT::STRING:
+                tflags.need_string_overloads = true;
+                break;
+            default: break;
+        }
     }
 }
 
@@ -144,6 +175,7 @@ void SemanticAnalyser::visit(CharExpr& e) {
 }
 
 void SemanticAnalyser::visit(StringExpr& e) {
+//    tflags.need_string_overloads = true;
     BuiltinType *tmp = new BuiltinType(BT::STRING);
     e.resolved_type = tmp ? tmp : nullptr;
 }
@@ -304,8 +336,7 @@ void SemanticAnalyser::visit(MemberAccessExpr& e) {
     const Type *obj_type = e.object->resolved_type;
 
     if( checker.is_array(obj_type) && e.member.value == "length" ) e.resolved_type = new BuiltinType(BT::UINT64);
-
-    e.resolved_type = new UnknownType("no such member '" +e.member.value+ "'");
+    else                                                           e.resolved_type = new UnknownType("no such member '" +e.member.value+ "'");
 }
 
 void SemanticAnalyser::visit(SubscriptExpr& e) {
@@ -321,7 +352,7 @@ void SemanticAnalyser::visit(SubscriptExpr& e) {
         const Type *index_type = current_index->resolved_type;
         if(!checker.is_integral(index_type)) throw SemanticError(current_index->range, "array index must be an integer, found '" + checker.to_string(index_type) + "' instead");
 
-        const ArrayType *arr_type = static_cast<const ArrayType*>(current_obj_type);
+        const ArrayType *arr_type = checker.to_array(current_obj_type);
 
         long long index;
         size_t length = arr_type->size;
@@ -388,8 +419,11 @@ void SemanticAnalyser::visit(VariableDecl& d) {
                     else a->resolved = checker.find_base_type(init_type)->clone();
                 }
                 else if( checker.is_array(declared_type) ) {
-                    // Arrays can only be initialized by another array
+                    // Arrays can only be initialized by other arrays
                     if( !checker.is_array(init_type) ) throw SemanticError(init->range, "cannot initialize an array from '" + checker.to_string(init_type) + "'");
+
+//                    const ArrayType *decl_type = checker.to_array(declared_type);
+//                    const ArrayType *i_type = checker.to_array(init_type);
 
                     const Type *decl_type_base_type = checker.find_base_type(declared_type);
                     const Type *init_type_base_type = checker.find_base_type(init_type);
@@ -402,6 +436,9 @@ void SemanticAnalyser::visit(VariableDecl& d) {
                         delete e->resolved_type;
                         e->resolved_type = declared_type->clone();
                     }
+//                    else if( i_type->size > decl_type->size  ) {
+//                        throw SemanticError(static_cast<ArrayLiteralExpr*>(init)->range, "too many initializers for '" + checker.to_string(decl_type) + "'");
+//                    }
                     else check_conversion(init_type_base_type, decl_type_base_type, init);
                 }
                 else check_conversion(init_type, declared_type, init);
@@ -421,6 +458,9 @@ void SemanticAnalyser::visit(VariableDecl& d) {
         manager.insert(s);
         vd->symbol = s;
     }
+
+    // after the declarators, so that an 'auto' has been deduced
+    set_translationflags(declared_type);
 }
 
 void SemanticAnalyser::check_fn_return_types(Type *ret_type, const Token& fn_name) {
@@ -458,6 +498,7 @@ void SemanticAnalyser::declare_function(FunctionDecl& d) {
 
     Type *return_type = checker.resolve(d.prototype->return_type);
     if( checker.is_unknown(return_type) ) error(d.prototype->return_type.type_name.range, static_cast<UnknownType*>(return_type)->why);
+    set_translationflags(return_type);
 
     // The symbol owns return_type, and the FunctionDecl owns the symbol.
     Symbol *f = new Symbol(fn_name.value, SymbolType::FUNCTION, return_type->is_constant, return_type, &d);
@@ -480,6 +521,7 @@ void SemanticAnalyser::declare_function(FunctionDecl& d) {
 
         if( checker.is_unknown(param_type) )    error(param->type_name.type_name.range, static_cast<UnknownType*>(param_type)->why);
         else if( checker.is_auto(param_type) )  error(param->type_name.type_name.range, "'auto' can't be used as the type of a parameter");
+        set_translationflags(param_type);
 
         param->symbol = new Symbol(pname.value, SymbolType::PARAMETER, param_type->is_constant, param_type, &d);
 
