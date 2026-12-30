@@ -1,2 +1,20 @@
 /Plain Text.txt
 /rc
+/test
+/a.out
+
+/out.cpp
+/tests/Plain Text.txt
+/tests/comments.txt
+/tests/declarations.txt
+/tests/statements.txt
+/tests/string literals.txt
+
+
+/rc-compiler-local.cbp
+/rc-compiler-local.depend
+/rc-compiler-local.layout
+bin
+obj
+
+structs

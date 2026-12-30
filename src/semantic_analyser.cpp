@@ -84,31 +84,26 @@ void SemanticAnalyser::analyze_expression(Expr *e) {
 void SemanticAnalyser::set_translationflags(const Type *t) {
     if(!t) return;
 
-    if(t->kind == TK::ARRAY) {
-        tflags.need_array = true;
-        return;
-    }
-
     if(t->kind == TK::AUTO) {
         set_translationflags( checker.to_auto(t)->resolved );
         return;
     }
 
-    if(t->kind == TK::BUILTIN) {
-        const BuiltinType *b = checker.to_builtin(t);
-        switch(b->builtin) {
-            case BT::INT8:
-            case BT::UINT8:
-            case BT::UINT16:
-            case BT::UINT32:
-            case BT::UINT64:
-                tflags.need_cstdint = true;
-                break;
-            case BT::STRING:
-                tflags.need_string_overloads = true;
-                break;
-            default: break;
-        }
+    if(t->kind == TK::ARRAY) tflags.need_array = true;
+
+    const BuiltinType *b = checker.to_builtin( checker.find_base_type(t) );
+    switch(b->builtin) {
+        case BT::INT8:
+        case BT::UINT8:
+        case BT::UINT16:
+        case BT::UINT32:
+        case BT::UINT64:
+            tflags.need_cstdint = true;
+            break;
+        case BT::STRING:
+            tflags.need_string_overloads = true;
+            break;
+        default: break;
     }
 }
 

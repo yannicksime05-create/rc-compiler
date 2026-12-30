@@ -1,8 +1,61 @@
-const int x, y;
 
-int main() {
-	int a = 2, b = 5;
-	print(a, b);
-	return 0;
+// 'auto' return type: deduced from the first return statement,
+// so the function has to be defined before it is called.
+auto sum_to(int n) {
+  int acc = 0;
+  for(int i = 1; i <= n; i++) acc += i;
+  return acc;
 }
 
+int main() {
+  // Functions can be called before their definition (see below main).
+  greet("Yannick");
+  print("5! = {}, sum_to(4) = {}\n", factorial(5), sum_to(4));
+
+  // Numeric types, literal suffixes, hex and binary literals
+  byte b = 5o;
+  ulong big = 10000000000ul;
+  int mask = 0xFF, bits = 0b1010;
+  print("b = {}, big = {}, mask = {}, bits = {}\n", b, big, mask, bits);
+
+  // Arrays, '.length', nested arrays and range-for
+  int[4] arr = [10, 20, 30, 40];
+  int[2][2] grid = [[1, 2], [3, 4]];
+  int sum = 0;
+  for(int x : arr) sum += x;
+  print("length = {}, sum = {}, grid[1][0] = {}\n", arr.length, sum, grid[1][0]);
+
+  // Strings and their operators
+  string dash = "-";
+  print("{}\n", dash * 3 + "abc" + dash * 3);
+
+  // Operators, parentheses, ternary
+  double avg = (2.5 + 1) / 2;
+  int flag = avg > 1 && !(sum == 0) ? 1 : 0;
+  print("avg = {}, flag = {}\n", avg, flag);
+
+  // Loops and switch (stacked labels and comma lists)
+  int total = 0;
+  for(int i = 0; i < LIMIT; i++) {
+    if(i == 1) continue;
+    total += i;
+  }
+  switch(total) {
+    case 0:
+    case 1: { print("small\n"); break; }
+    case 2, 3: { print("medium\n"); break; }
+    default: { print("big\n"); }
+  }
+
+  return 0;
+}
+
+// Defined after main, but callable from it. Default values work too.
+void greet(const string name, int times = 1) {
+  for(int i = 0; i < times; i++) print("Hi {}!\n", name);
+}
+
+int factorial(int n) {
+  if(n <= 1) return 1;
+  return n * factorial(n - 1);
+}
