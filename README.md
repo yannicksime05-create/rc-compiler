@@ -483,7 +483,7 @@ int main() {
     std::cout << "5! = " << factorial(5) << ", sum_to(4) = " << sum_to(4) << "\n";
     // ...
     int8_t b = 5;
-    std::cout << "" << static_cast<int>(b) << " " << big << " " << mask << " " << bits << "\n";
+    std::cout << "b = " << static_cast<int>(b) << ", big = " << big << ", mask = " << mask << ", bits = " << bits << "\n";
     std::array<int, 4> arr = {{ 10, 20, 30, 40 }};
     std::array<std::array<int, 2>, 2> grid = {{ {{ 1, 2 }}, {{ 3, 4 }} }};
     for(int x : arr) sum += x;
@@ -508,7 +508,7 @@ and, once compiled with `g++ -std=c++14 out.cpp`, prints:
 ```
 Hi Yannick!
 5! = 120, sum_to(4) = 10
-5 10000000000 255 10
+b = 5, big = 10000000000, mask = 255, bits = 10
 length = 4, sum = 100, grid[1][0] = 3
 ---abc---
 avg = 1.75, flag = 1
@@ -550,7 +550,7 @@ ebnfs/
 tests/
   
 main.cpp                   – wires the pipeline together
-transpilation_test.rc      – current scratch input file for main.cpp
+test.rc                    – current scratch input file for main.cpp
 out.cpp                    – last generated output (checked in as a working example)
 ```
 
@@ -559,13 +559,5 @@ out.cpp                    – last generated output (checked in as a working ex
 This section exists so the README doesn't overstate what's implemented. Pulled
 directly from gaps in the current source, each one reproduced:
 
-- **Grammar files describe more than the parser implements.** `ebnfs/declarations.txt`
-  lists `class`, `struct`, `enum`, `namespace`, `typedef`/`using`, `template`,
-  `concept`, `import`/`export`, `friend`, and `static_assert` declarations, and
-  `ebnfs/statements.txt` lists `labeled-statement` — none of these exist in the
-  lexer/parser/AST yet.
-
 ## Roadmap ideas
 
-- Align the parser with (or trim down) the EBNF files so they stay a source of truth
-  rather than aspirational notes.
